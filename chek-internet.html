@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Чекап интернета • Белый список</title>
+  <style>
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; 
+      text-align: center; 
+      padding: 20px; 
+      background: #f8f9fa; 
+      margin: 0;
+      line-height: 1.5;
+    }
+    h1 { color: #222; margin: 10px 0 5px; }
+    .subtitle { color: #555; margin-bottom: 30px; }
+    .result { margin: 30px 0; font-size: 1.4em; }
+    .good { color: #006400; font-weight: bold; }
+    .bad  { color: #c00; font-weight: bold; }
+    .test { margin: 10px 0; font-size: 1.15em; }
+    .note { 
+      margin-top: 40px; 
+      font-size: 0.95em; 
+      color: #444; 
+      background: #fff; 
+      padding: 18px; 
+      border-radius: 12px; 
+      border: 1px solid #ddd;
+    }
+    button { 
+      padding: 14px 28px; 
+      font-size: 1.1em; 
+      margin-top: 20px; 
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Чекап интернета в России</h1>
+  <p class="subtitle">Белый список или полный доступ?</p>
+
+  <div id="result" class="result">Проверяем соединение...</div>
+
+  <button onclick="runTest()">Проверить ещё раз</button>
+
+  <div class="note">
+    <strong>Как сохранить на iPhone:</strong><br><br>
+    1. Откройте эту страницу, пока интернет работает без ограничений (либо через WiFi).<br>
+    2. Нажмите кнопку «Поделиться» внизу Safari → «Добавить на экран «Домой»».<br>
+    3. Или сохраните файл в «Файлы» / iCloud Drive.<br>
+    4. При белом списке просто откройте сохранённый файл в Safari.
+  </div>
+
+  <script>
+    function testUrl(url, name, isWhite) {
+      return new Promise(resolve => {
+        const img = new Image();
+        const timeout = setTimeout(() => {
+          resolve({ name, status: '❌', isWhite });
+        }, 8000); // 8 секунд таймаут
+
+        img.onload = () => {
+          clearTimeout(timeout);
+          resolve({ name, status: '✅', isWhite });
+        };
+        img.onerror = () => {
+          clearTimeout(timeout);
+          resolve({ name, status: '❌', isWhite });
+        };
+        img.src = url + '?t=' + Date.now(); // обход кэша
+      });
+    }
+
+    async function runTest() {
+      const resultDiv = document.getElementById('result');
+      resultDiv.innerHTML = '<p>Тестируем... (до 8–10 секунд)</p>';
+
+      const tests = [
+        testUrl('https://vk.com/favicon.ico', 'VK.com', true),
+        testUrl('https://yandex.ru/favicon.ico', 'Yandex.ru', true),
+        testUrl('https://www.google.com/favicon.ico', 'Google.com', false),
+        testUrl('https://github.com/favicon.ico', 'GitHub.com', false)
+      ];
+
+      const results = await Promise.all(tests);
+
+      let html = '';
+      results.forEach(r => {
+        html += `<div class="test">${r.name}: <strong>${r.status}</strong></div>`;
+      });
+
+      const externalWorks = results[2].status === '✅' || results[3].status === '✅';
+
+      if (externalWorks) {
+        html += `<h2 class="good">✅ Полный интернет работает</h2>`;
+      } else {
+        html += `<h2 class="bad">❌ Включён белый список<br>(только российские сервисы)</h2>`;
+      }
+
+      resultDiv.innerHTML = html;
+    }
+
+    // Автозапуск при открытии страницы
+    window.onload = runTest;
+  </script>
+</body>
+</html>
